@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Employee Salary Management System</title>
+<style>
+:root{--navy:#102b78;--blue:#2146a8;--bg:#f3f6fc;--line:#dce4f2;--text:#17233d}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Sinhala",sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(120deg,#071d5d,#244cb0);color:#fff;padding:20px 16px;text-align:center;font-size:21px;font-weight:700}
+nav{display:flex;gap:7px;overflow:auto;padding:10px;background:#fff;position:sticky;top:0;z-index:2;border-bottom:1px solid var(--line)}
+nav button{white-space:nowrap;border:0;border-radius:10px;padding:12px 15px;background:#edf2fb;color:#18336f;font-weight:700}
+nav button.active{background:var(--navy);color:white}
+main{max-width:1050px;margin:auto;padding:16px}.page{display:none}.page.active{display:block}
+h2{color:var(--navy);font-size:21px;margin:10px 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:15px;box-shadow:0 2px 9px #102b780b}
+.card small{color:#64718a}.number{font-size:27px;font-weight:700;color:var(--navy);margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:700;margin:9px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #cbd5e6;border-radius:9px;background:white;font-size:15px;color:#17233d}
+button{cursor:pointer}.primary,.secondary,.danger{border:0;border-radius:9px;padding:11px 15px;font-weight:700;margin:8px 5px 4px 0}
+.primary{background:var(--blue);color:white}.secondary{background:#e8eef9;color:#173675}.danger{background:#ffe9e9;color:#a11d1d}
+.actions{display:flex;flex-wrap:wrap;align-items:center;margin-top:10px}
+.search{margin:12px 0}
+.tablewrap{overflow:auto;margin-top:12px}table{border-collapse:collapse;width:100%;min-width:650px;background:white}
+th,td{padding:11px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}th{background:#edf2fb;color:#19336f}
+.note{font-size:13px;color:#5c6880;line-height:1.6}.empty{padding:18px;text-align:center;color:#71809b}
+.result{background:#edf4ff;border-radius:10px;padding:13px;margin-top:12px;line-height:1.8}
+@media(max-width:600px){header{font-size:18px}main{padding:11px}.panel{padding:12px}}
+</style>
+</head>
+<body>
+<header>Employee Salary Management System</header>
+<nav>
+<button class="active" data-page="home">මුල් පිටුව</button>
+<button data-page="employees">සේවකයන්</button>
+<button data-page="attendance">පැමිණීම</button>
+<button data-page="advances">අත්තිකාරම්</button>
+<button data-page="reports">වාර්තා</button>
+</nav>
+<main>
+<section id="home" class="page active">
+<h2>🏠 මුල් පිටුව</h2>
+<div class="cards">
+<div class="card"><small>මුළු සේවකයන්</small><div class="number" id="dashEmployees">0</div></div>
+<div class="card"><small>අද පැමිණි සේවකයන්</small><div class="number" id="dashPresent">0</div></div>
+<div class="card"><small>අද අඩක් වැඩ</small><div class="number" id="dashHalf">0</div></div>
+<div class="card"><small>අද නිවාඩු</small><div class="number" id="dashLeave">0</div></div>
+</div>
+<div class="panel" style="margin-top:14px"><b>භාවිතා කරන ආකාරය</b><p class="note">පළමුව සේවකයන්ගේ නම, දුරකථන අංකය සහ මාසික වැටුප ඇතුළත් කරන්න. ඉන්පසු දිනපතා පැමිණීම සහ වේලාවන් සටහන් කරන්න. මාසික වාර්තාවෙන් වැටුප ගණනය කරගන්න.</p></div>
+</section>
+
+<section id="employees" class="page">
+<h2>👷 සේවකයන්</h2>
+<div class="panel">
+<div class="grid">
+<div><label>සේවක නම</label><input id="empName" placeholder="නම ඇතුළත් කරන්න"></div>
+<div><label>දුරකථන අංකය</label><input id="empPhone" inputmode="tel" placeholder="07XXXXXXXX"></div>
+<div><label>මාසික මූලික වැටුප (රු.)</label><input id="empSalary" type="number" min="0" placeholder="උදා: 60000"></div>
+</div>
+<div class="actions"><button class="primary" onclick="saveEmployee()">සේවකයා සුරකින්න</button><button class="secondary" onclick="clearEmployeeForm()">අලුත් එකක්</button></div>
+<input type="hidden" id="editEmployeeId">
+</div>
+<input class="search" id="employeeSearch" placeholder="🔎 නම හෝ දුරකථන අංකය අනුව සොයන්න" oninput="renderEmployees()">
+<div id="employeeTable" class="tablewrap"></div>
+</section>
+
+<section id="attendance" class="page">
+<h2>🕒 දිනපතා පැමිණීම</h2>
+<div class="panel">
+<div class="grid">
+<div><label>සේවකයා</label><select id="attEmployee"></select></div>
+<div><label>දිනය</label><input id="attDate" type="date"></div>
+<div><label>පැමිණීමේ තත්ත්වය</label><select id="attStatus"><option>ආවා</option><option>නිවාඩු</option><option>අඩක් වැඩ</option></select></div>
+<div><label>පැමිණි වේලාව</label><input id="attIn" type="time"></div>
+<div><label>පිටවූ වේලාව</label><input id="attOut" type="time"></div>
+</div>
+<p class="note">පැමිණි සහ පිටවූ වේලාවන් අතින් ඇතුළත් කරන්න. වැඩ කළ පැය 8 ඉක්මවන කොටස අතිකාල ලෙස ගණනය වේ. නිවාඩු දිනයක වේලාවන් හිස්ව තැබිය හැක.</p>
+<div class="actions"><button class="primary" onclick="saveAttendance()">පැමිණීම සුරකින්න</button></div>
+</div>
+<input class="search" id="attSearch" placeholder="🔎 සේවක නම හෝ දුරකථන අංකය සොයන්න" oninput="renderAttendance()">
+<div id="attendanceTable" class="tablewrap"></div>
+</section>
+
+<section id="advances" class="page">
+<h2>💵 අත්තිකාරම්</h2>
+<div class="panel">
+<div class="grid">
+<div><label>සේවකයා</label><select id="advEmployee"></select></div>
+<div><label>දිනය</label><input id="advDate" type="date"></div>
+<div><label>මුදල (රු.)</label><input id="advAmount" type="number" min="1" placeholder="මුදල"></div>
+<div><label>සටහන</label><input id="advNote" placeholder="අවශ්‍ය නම්"></div>
+</div>
+<button class="primary" onclick="saveAdvance()">අත්තිකාරම සුරකින්න</button>
+</div>
+<input class="search" id="advSearch" placeholder="🔎 සේවක නම හෝ දුරකථන අංකය සොයන්න" oninput="renderAdvances()">
+<div id="advanceTable" class="tablewrap"></div>
+</section>
+
+<section id="reports" class="page">
+<h2>📊 මාසික වැටුප් වාර්තාව</h2>
+<div class="panel">
+<div class="grid">
+<div><label>මාසය</label><input id="reportMonth" type="month"></div>
+<div><label>සේවකයා (හිස් නම් සියල්ල)</label><select id="reportEmployee"><option value="">සියලු සේවකයන්</option></select></div>
+</div>
+<div class="actions"><button class="primary" onclick="renderReport()">වාර්තාව බලන්න</button><button class="secondary" onclick="window.print()">Print / PDF</button></div>
+<p class="note">ගණනය: දින 26ක පදනම මත මූලික වැටුප බෙදා, ආවා = සම්පූර්ණ දින 1ක්, අඩක් වැඩ = දින 0.5ක්, නිවාඩු = 0ක් ලෙස ගණනය කරයි. අතිකාල පැයක ගාස්තුව = මූලික වැටුප ÷ 26 ÷ 8 × 1.5. අත්තිකාරම් අඩු කරයි.</p>
+</div>
+<div id="reportTable" class="tablewrap"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const read=k=>JSON.parse(localStorage.getItem(k)||'[]');
+const write=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let employees=read('employees'), attendance=read('attendance'), advances=read('advances');
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+$('attDate').value=today();$('advDate').value=today();$('reportMonth').value=monthNow();
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$(b.dataset.page).classList.add('active');refresh()}));
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function employeeName(id){return employees.find(e=>e.id===id)?.name||'මකා දැමූ සේවකයා'}
+function employeePhone(id){return employees.find(e=>e.id===id)?.phone||''}
+function fillSelects(){
+ const opts=employees.map(e=>`<option value="${e.id}">${esc(e.name)} (${esc(e.phone)})</option>`).join('');
+ $('attEmployee').innerHTML=opts||'<option value="">පළමුව සේවකයෙක් එකතු කරන්න</option>';
+ $('advEmployee').innerHTML=opts||'<option value="">පළමුව සේවකයෙක් එකතු කරන්න</option>';
+ $('reportEmployee').innerHTML='<option value="">සියලු සේවකයන්</option>'+opts;
+}
+function saveEmployee(){
+ const name=$('empName').value.trim(),phone=$('empPhone').value.trim(),salary=Number($('empSalary').value);
+ if(!name||!phone||!Number.isFinite(salary)||salary<0){alert('නම, දුරකථන අංකය සහ නිවැරදි වැටුප ඇතුළත් කරන්න.');return}
+ const id=$('editEmployeeId').value;
+ if(id){employees=employees.map(e=>e.id===id?{...e,name,phone,salary}:e)}
+ else employees.push({id:crypto.randomUUID(),name,phone,salary});
+ write('employees',employees);clearEmployeeForm();refresh();
+}
+function clearEmployeeForm(){$('empName').value='';$('empPhone').value='';$('empSalary').value='';$('editEmployeeId').value=''}
+function editEmployee(id){const e=employees.find(x=>x.id===id);if(!e)return;$('empName').value=e.name;$('empPhone').value=e.phone;$('empSalary').value=e.salary;$('editEmployeeId').value=id;window.scrollTo(0,0)}
+function deleteEmployee(id){if(!confirm('මෙම සේවකයා මකා දමන්නද? පැරණි වාර්තා ඉතිරි වේ.'))return;employees=employees.filter(e=>e.id!==id);write('employees',employees);refresh()}
+function renderEmployees(){
+ const q=$('employeeSearch').value.trim().toLowerCase(),list=employees.filter(e=>(e.name+' '+e.phone).toLowerCase().includes(q));
+ $('employeeTable').innerHTML=list.length?`<table><tr><th>නම</th><th>දුරකථන අංකය</th><th>මාසික වැටුප</th><th>ක්‍රියා</th></tr>${list.map(e=>`<tr><td>${esc(e.name)}</td><td>${esc(e.phone)}</td><td>රු. ${e.salary.toLocaleString('en-US')}</td><td><button class="secondary" onclick="editEmployee('${e.id}')">Edit</button><button class="danger" onclick="deleteEmployee('${e.id}')">මකන්න</button></td></tr>`).join('')}</table>`:'<div class="empty">සේවකයන් නැත.</div>';
+}
+function saveAttendance(){
+ const employeeId=$('attEmployee').value,date=$('attDate').value,status=$('attStatus').value,timeIn=$('attIn').value,timeOut=$('attOut').value;
+ if(!employeeId||!date){alert('සේවකයා සහ දිනය තෝරන්න.');return}
+ if((timeIn&&!timeOut)||(!timeIn&&timeOut)){alert('පැමිණි සහ පිටවූ වේලාවන් දෙකම ඇතුළත් කරන්න.');return}
+ const found=attendance.findIndex(a=>a.employeeId===employeeId&&a.date===date);
+ const item={id:found>=0?attendance[found].id:crypto.randomUUID(),employeeId,date,status,timeIn,timeOut};
+ if(found>=0)attendance[found]=item;else attendance.push(item);
+ write('attendance',attendance);$('attIn').value='';$('attOut').value='';refresh();
+}
+function hours(a){if(!a.timeIn||!a.timeOut)return 0;let [h1,m1]=a.timeIn.split(':').map(Number),[h2,m2]=a.timeOut.split(':').map(Number);let mins=h2*60+m2-(h1*60+m1);if(mins<0)mins+=1440;return Math.max(0,mins/60)}
+function otHours(a){return Math.max(0,hours(a)-8)}
+function deleteAttendance(id){if(!confirm('මෙම පැමිණීමේ සටහන මකා දමන්නද?'))return;attendance=attendance.filter(a=>a.id!==id);write('attendance',attendance);refresh()}
+function renderAttendance(){
+ const q=$('attSearch').value.trim().toLowerCase(),list=attendance.filter(a=>(employeeName(a.employeeId)+' '+employeePhone(a.employeeId)).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+ $('attendanceTable').innerHTML=list.length?`<table><tr><th>දිනය</th><th>සේවකයා</th><th>දුරකථන</th><th>තත්ත්වය</th><th>පැමිණි</th><th>පිටවූ</th><th>OT පැය</th><th></th></tr>${list.map(a=>`<tr><td>${a.date}</td><td>${esc(employeeName(a.employeeId))}</td><td>${esc(employeePhone(a.employeeId))}</td><td>${esc(a.status)}</td><td>${a.timeIn||'-'}</td><td>${a.timeOut||'-'}</td><td>${otHours(a).toFixed(2)}</td><td><button class="danger" onclick="deleteAttendance('${a.id}')">මකන්න</button></td></tr>`).join('')}</table>`:'<div class="empty">පැමිණීමේ සටහන් නැත.</div>';
+}
+function saveAdvance(){
+ const employeeId=$('advEmployee').value,date=$('advDate').value,amount=Number($('advAmount').value),note=$('advNote').value.trim();
+ if(!employeeId||!date||!Number.isFinite(amount)||amount<=0){alert('සේවකයා, දිනය සහ මුදල නිවැරදිව ඇතුළත් කරන්න.');return}
+ advances.push({id:crypto.randomUUID(),employeeId,date,amount,note});write('advances',advances);$('advAmount').value='';$('advNote').value='';refresh();
+}
+function deleteAdvance(id){if(!confirm('මෙම අත්තිකාරම මකා දමන්නද?'))return;advances=advances.filter(a=>a.id!==id);write('advances',advances);refresh()}
+function renderAdvances(){
+ const q=$('advSearch').value.trim().toLowerCase(),list=advances.filter(a=>(employeeName(a.employeeId)+' '+employeePhone(a.employeeId)).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+ $('advanceTable').innerHTML=list.length?`<table><tr><th>දිනය</th><th>සේවකයා</th><th>දුරකථන</th><th>මුදල</th><th>සටහන</th><th></th></tr>${list.map(a=>`<tr><td>${a.date}</td><td>${esc(employeeName(a.employeeId))}</td><td>${esc(employeePhone(a.employeeId))}</td><td>රු. ${a.amount.toLocaleString('en-US')}</td><td>${esc(a.note)}</td><td><button class="danger" onclick="deleteAdvance('${a.id}')">මකන්න</button></td></tr>`).join('')}</table>`:'<div class="empty">අත්තිකාරම් සටහන් නැත.</div>';
+}
+function renderReport(){
+ const m=$('reportMonth').value,only=$('reportEmployee').value;
+ if(!m){alert('මාසය තෝරන්න.');return}
+ const list=employees.filter(e=>!only||e.id===only);
+ $('reportTable').innerHTML=list.length?`<table><tr><th>සේවකයා</th><th>දුරකථන</th><th>මූලික වැටුප</th><th>ආවා</th><th>අඩක් වැඩ</th><th>නිවාඩු</th><th>OT පැය</th><th>OT මුදල</th><th>අත්තිකාරම්</th><th>ගෙවිය යුතු</th></tr>${list.map(e=>{
+ const rows=attendance.filter(a=>a.employeeId===e.id&&a.date.startsWith(m)),full=rows.filter(a=>a.status==='ආවා').length,half=rows.filter(a=>a.status==='අඩක් වැඩ').length,leave=rows.filter(a=>a.status==='නිවාඩු').length,ot=rows.reduce((s,a)=>s+otHours(a),0),adv=advances.filter(a=>a.employeeId===e.id&&a.date.startsWith(m)).reduce((s,a)=>s+a.amount,0),earned=e.salary/26*(full+half*.5),otPay=ot*(e.salary/26/8*1.5),net=earned+otPay-adv;
+ return `<tr><td>${esc(e.name)}</td><td>${esc(e.phone)}</td><td>${e.salary.toFixed(2)}</td><td>${full}</td><td>${half}</td><td>${leave}</td><td>${ot.toFixed(2)}</td><td>${otPay.toFixed(2)}</td><td>${adv.toFixed(2)}</td><td><b>${net.toFixed(2)}</b></td></tr>`}).join('')}</table>`:'<div class="empty">සේවකයන් නැත.</div>';
+}
+function refresh(){employees=read('employees');attendance=read('attendance');advances=read('advances');fillSelects();renderEmployees();renderAttendance();renderAdvances();renderReport();const t=attendance.filter(a=>a.date===today());$('dashEmployees').textContent=employees.length;$('dashPresent').textContent=t.filter(a=>a.status==='ආවා').length;$('dashHalf').textContent=t.filter(a=>a.status==='අඩක් වැඩ').length;$('dashLeave').textContent=t.filter(a=>a.status==='නිවාඩු').length}
+refresh();
+</script>
+</body></html>
